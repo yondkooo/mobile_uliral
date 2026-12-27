@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/formatters.dart';
+import '../core/theme.dart';
+import '../models/parcel_status.dart';
+import '../providers/loadable.dart';
 import '../providers/my_parcels_provider.dart';
 import '../widgets/common.dart';
 import '../widgets/load_view.dart';
@@ -15,7 +18,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<MyParcelsProvider>();
-    final scheme = Theme.of(context).colorScheme;
+    final showList = provider.state == LoadState.ready && provider.parcels.isNotEmpty;
     return Scaffold(
       appBar: AppBar(title: Text('Сайн уу, ${provider.user.name}'), actions: const [LogoutButton()]),
       floatingActionButton: FloatingActionButton.extended(
@@ -23,59 +26,75 @@ class HomeScreen extends StatelessWidget {
         icon: const Icon(Icons.add),
         label: const Text('Ачаа нэмэх'),
       ),
-      body: Column(
-        children: [
-          if (provider.offline) const OfflineBanner(),
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Нийт төлбөр (олгогдоогүй ачаа)',
-                    style: TextStyle(color: scheme.onPrimaryContainer)),
-                Text(
-                  formatPrice(provider.totalDue),
-                  key: const Key('total-due'),
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineMedium
-                      ?.copyWith(color: scheme.onPrimaryContainer),
+      body: RefreshIndicator(
+        onRefresh: () => provider.load(showLoading: false),
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 96),
+          // 0 — толгой; дараа нь ачаанууд, эсвэл ачаалж буй/алдаа/хоосон төлөв.
+          itemCount: showList ? provider.parcels.length + 1 : 2,
+          itemBuilder: (context, i) {
+            if (i == 0) return _Header(provider: provider);
+            if (!showList) {
+              return SizedBox(
+                height: 320,
+                child: LoadView(
+                  source: provider,
+                  onRetry: provider.load,
+                  isEmpty: true,
+                  emptyText: 'Ачаа алга. «Ачаа нэмэх» товчоор бүртгүүлнэ үү.',
+                  builder: (_) => const SizedBox.shrink(),
                 ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () => provider.load(showLoading: false),
-              child: LoadView(
-                source: provider,
-                onRetry: provider.load,
-                isEmpty: provider.parcels.isEmpty,
-                emptyText: 'Ачаа алга. «Ачаа нэмэх» товчоор бүртгүүлнэ үү.',
-                builder: (context) => ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                  itemCount: provider.parcels.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 4),
-                  itemBuilder: (context, i) {
-                    final parcel = provider.parcels[i];
-                    return ParcelCard(
-                      parcel: parcel,
-                      onTap: () => context.go('/home/parcel/${parcel.id}'),
-                    );
-                  },
-                ),
+              );
+            }
+            final parcel = provider.parcels[i - 1];
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: ParcelCard(
+                parcel: parcel,
+                onTap: () => context.go('/home/parcel/${parcel.id}'),
               ),
-            ),
-          ),
-        ],
+            );
+          },
+        ),
       ),
+    );
+  }
+}
+
+/// Нийт төлбөр, идэвхтэй ачааны тоо.
+class _Header extends StatelessWidget {
+  const _Header({required this.provider});
+
+  final MyParcelsProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = provider.parcels.where((p) => p.status != ParcelStatus.delivered).length;
+    return Column(
+      children: [
+        if (provider.offline) const OfflineBanner(),
+        Container(
+          width: double.infinity,
+          color: AppColors.ink,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Нийт төлбөр', style: TextStyle(color: AppColors.inkSoft, fontSize: 15)),
+              Text(
+                formatPrice(provider.totalDue),
+                key: const Key('total-due'),
+                style: const TextStyle(
+                    color: Colors.white, fontSize: 40, height: 1.25, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Text('Олгогдоогүй $active ачаа',
+                  style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

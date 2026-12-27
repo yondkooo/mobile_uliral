@@ -38,26 +38,36 @@ class ParcelDetailScreen extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               ParcelInfo(parcel: parcel),
-              const SizedBox(height: 8),
-              StatusTimeline(history: parcel.history),
               if (modifyError(provider.user, parcel) == null) ...[
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: provider.busy
-                      ? null
-                      : () => context.go('/home/parcel/${parcel.id}/edit'),
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Засах'),
-                ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: provider.busy ? null : () => _delete(context, provider),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Устгах'),
-                  style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.error),
+                const SizedBox(height: 12),
+                Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: provider.busy
+                            ? null
+                            : () => context.go('/home/parcel/${parcel.id}/edit'),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const Text('Засах'),
+                      ),
+                    ),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: provider.busy ? null : () => _delete(context, provider),
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('Устгах'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                          side: BorderSide(color: Theme.of(context).colorScheme.error),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
+              const SizedBox(height: 12),
+              StatusTimeline(history: parcel.history),
             ],
           );
         },

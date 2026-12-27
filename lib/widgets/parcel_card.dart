@@ -16,7 +16,7 @@ class ParcelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final status = parcel.status;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -26,23 +26,55 @@ class ParcelCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(parcel.trackCode, style: text.titleMedium),
-              const SizedBox(height: 2),
-              Text(parcel.description, maxLines: 1, overflow: TextOverflow.ellipsis),
-              if (showOwner) ...[
-                const SizedBox(height: 4),
-                Text('${parcel.ownerName} · ${parcel.ownerPhone}', style: text.bodySmall),
-              ],
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
+              Row(
                 children: [
-                  StatusBadge(status: parcel.status),
-                  Text(formatPrice(parcel.price),
-                      style: parcel.price == null ? text.bodySmall : text.titleSmall),
+                  StatusIcon(status: status),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(parcel.trackCode,
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: trackCodeStyle),
+                        const SizedBox(height: 2),
+                        Text(parcel.description,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, color: AppColors.muted),
+                ],
+              ),
+              if (showOwner) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Icon(Icons.person_outline, size: 16, color: AppColors.muted),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text('${parcel.ownerName} · ${parcel.ownerPhone}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 14),
+              StatusProgress(status: status),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(status.label,
+                        style: TextStyle(color: status.color, fontWeight: FontWeight.w600)),
+                  ),
+                  Text(
+                    formatPrice(parcel.price),
+                    style: parcel.price == null
+                        ? const TextStyle(color: AppColors.muted, fontSize: 13)
+                        : const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
                 ],
               ),
             ],
@@ -53,27 +85,44 @@ class ParcelCard extends StatelessWidget {
   }
 }
 
-class StatusBadge extends StatelessWidget {
-  const StatusBadge({super.key, required this.status});
+/// Төлвийн өнгөтэй дөрвөлжин дүрс.
+class StatusIcon extends StatelessWidget {
+  const StatusIcon({super.key, required this.status});
 
   final ParcelStatus status;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: status.color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) => Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: status.color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(status.icon, color: status.color),
+      );
+}
+
+/// 5 шатны явц: туулсан шат бүр өнгөтэй.
+class StatusProgress extends StatelessWidget {
+  const StatusProgress({super.key, required this.status});
+
+  final ParcelStatus status;
+
+  @override
+  Widget build(BuildContext context) => Row(
         children: [
-          Icon(status.icon, size: 16, color: status.color),
-          const SizedBox(width: 6),
-          Text(status.label, style: Theme.of(context).textTheme.labelMedium),
+          for (final step in ParcelStatus.values)
+            Expanded(
+              child: Container(
+                height: 6,
+                margin: EdgeInsets.only(right: step == ParcelStatus.values.last ? 0 : 4),
+                decoration: BoxDecoration(
+                  color: step.index <= status.index ? status.color : AppColors.line,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
         ],
-      ),
-    );
-  }
+      );
 }

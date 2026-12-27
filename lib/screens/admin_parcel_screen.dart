@@ -42,7 +42,7 @@ class AdminParcelScreen extends StatelessWidget {
             children: [
               ParcelInfo(parcel: parcel, showOwner: true),
               if (weighError(provider.user, parcel) == null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 _WeightForm(provider: provider),
               ],
               if (next != null) ...[

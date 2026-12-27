@@ -39,8 +39,7 @@ class _CargoAppState extends State<CargoApp> {
       child: MaterialApp.router(
         title: 'Карго',
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
+        theme: buildTheme(),
         routerConfig: _router,
       ),
     );

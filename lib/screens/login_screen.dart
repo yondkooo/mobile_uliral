@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../core/validators.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/auth_layout.dart';
 import '../widgets/common.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -35,58 +36,48 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  Icon(Icons.local_shipping,
-                      size: 64, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(height: 8),
-                  Text('Карго', style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 32),
-                  TextFormField(
-                    key: const Key('login-phone'),
-                    controller: _phone,
-                    decoration: const InputDecoration(labelText: 'Утас'),
-                    keyboardType: TextInputType.phone,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(8),
-                    ],
-                    textInputAction: TextInputAction.next,
-                    validator: validatePhone,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    key: const Key('login-password'),
-                    controller: _password,
-                    decoration: const InputDecoration(labelText: 'Нууц үг'),
-                    obscureText: true,
-                    onFieldSubmitted: (_) => _submit(),
-                    validator: validatePassword,
-                  ),
-                  const SizedBox(height: 16),
-                  ErrorText(auth.error),
-                  SubmitButton(label: 'Нэвтрэх', busy: auth.busy, onPressed: _submit),
-                  TextButton(
-                    onPressed: auth.busy
-                        ? null
-                        : () {
-                            auth.clearError();
-                            context.go('/register');
-                          },
-                    child: const Text('Шинээр бүртгүүлэх'),
-                  ),
-                ],
-              ),
-            ),
+    return Form(
+      key: _formKey,
+      child: AuthLayout(
+        title: 'Карго',
+        subtitle: 'Ачаагаа бүртгүүлж, явцыг нь хянаарай',
+        children: [
+          TextFormField(
+            key: const Key('login-phone'),
+            controller: _phone,
+            decoration: const InputDecoration(
+                labelText: 'Утас', prefixIcon: Icon(Icons.phone_outlined)),
+            keyboardType: TextInputType.phone,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(8),
+            ],
+            textInputAction: TextInputAction.next,
+            validator: validatePhone,
           ),
-        ),
+          const SizedBox(height: 16),
+          TextFormField(
+            key: const Key('login-password'),
+            controller: _password,
+            decoration: const InputDecoration(
+                labelText: 'Нууц үг', prefixIcon: Icon(Icons.lock_outline)),
+            obscureText: true,
+            onFieldSubmitted: (_) => _submit(),
+            validator: validatePassword,
+          ),
+          const SizedBox(height: 16),
+          ErrorText(auth.error),
+          SubmitButton(label: 'Нэвтрэх', busy: auth.busy, onPressed: _submit),
+          TextButton(
+            onPressed: auth.busy
+                ? null
+                : () {
+                    auth.clearError();
+                    context.go('/register');
+                  },
+            child: const Text('Шинээр бүртгүүлэх'),
+          ),
+        ],
       ),
     );
   }

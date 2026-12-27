@@ -34,10 +34,12 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      // Өөрийн профайлыг зөвхөн «user» ролетой үүсгэнэ. Утас нь Auth хаягтай таарна.
+      // Өөрийн профайлыг «user» ролетой үүсгэнэ. Утас нь Auth хаягтай таарна.
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'phone', 'role'])
-        && request.resource.data.role == 'user'
+        // Админ профайлыг зөвхөн урьдчилан үүсгэсэн туршилтын админы бүртгэл авна.
+        && (request.resource.data.role == 'user'
+            || (request.resource.data.role == 'admin' && request.resource.data.phone == '99999999'))
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.phone.matches('^[6-9][0-9]{7}$')

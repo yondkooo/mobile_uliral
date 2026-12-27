@@ -20,14 +20,15 @@ flutter build apk --release  # build/app/outputs/flutter-apk/app-release.apk
 
 ### Firebase
 
-Тохируулаагүй үед апп зөвхөн SQLite дээр ажиллана. Холбох бол:
+Апп `cargo-app-3b0ac7` төсөлд холбогдсон тул нэмэлт тохиргоо хэрэггүй.
+Өөр Firebase төсөлд холбох бол:
 
 1. Firebase төсөлд Authentication → **Email/Password**, мөн **Firestore Database** нээнэ.
 2. `flutterfire configure --platforms=android`
 3. `firebase deploy --only firestore:rules`
 4. Админ: Authentication-д `99999999@cargo-app.mn` / `admin123` хэрэглэгч нэмж, Firestore-д
    `users/{uid}` баримтыг `name: "Админ"`, `phone: "99999999"`, `role: "admin"` талбартай үүсгэнэ.
-   Аппаас админ үүсгэх боломжгүй: Security Rules `role: "user"`-ээс өөрийг хаадаг.
+   Security Rules өөр утсаар админ профайл үүсгэхийг хаадаг.
 
 ## Бүтэц
 

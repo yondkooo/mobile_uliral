@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// Карго апп — ролийн хамгаалалт. lib/core/cargo_rules.dart-тай ижил дүрэм:
+// аппыг тойрч Firestore руу шууд бичсэн ч дүрэм зөрчигдөхгүй.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // ---- Дүрэм ----
+    function tariff() { return 3400; } // 2500 + 100 × 9 (23b1num0369)
+
+    function priceFor(weight) {
+      return math.round(weight * tariff()) < 3000 ? 3000 : math.round(weight * tariff());
+    }
+
+    function nextStatus(status) {
+      return {
+        'registered': 'arrived',
+        'arrived': 'inTransit',
+        'inTransit': 'inUb',
+        'inUb': 'delivered',
+        'delivered': 'none'
+      }[status];
+    }
+
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // Өөрийн профайлыг зөвхөн «user» ролетой үүсгэнэ. Утас нь Auth хаягтай таарна.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'role'])
+        && request.resource.data.role == 'user'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.phone.matches('^[6-9][0-9]{7}$')
+        && request.auth.token.email == request.resource.data.phone + '@cargo-app.mn';
+      // Роль солих, устгах нь зөвхөн Firebase Console-оос.
+      allow update, delete: if false;
+    }
+
+    match /parcels/{trackCode} {
+      allow read: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if signedIn() && !isAdmin()
+        && trackCode.matches('^[A-Z0-9]{8,20}$')
+        && request.resource.data.keys().hasOnly(
+             ['description', 'ownerId', 'status', 'weightKg', 'price', 'createdAt', 'history'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.status == 'registered'
+        && request.resource.data.weightKg == null
+        && request.resource.data.price == null
+        && request.resource.data.createdAt is int
+        && request.resource.data.history.size() == 1
+        && request.resource.data.history[0].status == 'registered';
+
+      allow update: if editsDescription() || setsWeight() || advancesStatus();
+
+      allow delete: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.status == 'registered';
+
+      function editsDescription() {
+        return signedIn()
+          && resource.data.ownerId == request.auth.uid
+          && resource.data.status == 'registered'
+          && changed().hasOnly(['description'])
+          && request.resource.data.description is string
+          && request.resource.data.description.size() > 0;
+      }
+
+      function setsWeight() {
+        return isAdmin()
+          && resource.data.status == 'arrived'
+          && changed().hasOnly(['weightKg', 'price'])
+          && request.resource.data.weightKg is number
+          && request.resource.data.weightKg > 0
+          && request.resource.data.weightKg <= 1000
+          && request.resource.data.price == priceFor(request.resource.data.weightKg);
+      }
+
+      function advancesStatus() {
+        return isAdmin()
+          && changed().hasOnly(['status', 'history'])
+          && request.resource.data.status == nextStatus(resource.data.status)
+          && (request.resource.data.status != 'inTransit' || resource.data.weightKg != null)
+          && request.resource.data.history.size() == resource.data.history.size() + 1
+          && request.resource.data.history[0:resource.data.history.size()] == resource.data.history
+          && request.resource.data.history[resource.data.history.size()].status
+               == request.resource.data.status;
+      }
+    }
+  }
+}
